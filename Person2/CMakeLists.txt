@@ -12,14 +12,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # --------------------------------------------------
 
 if(NOT TARGET OpenSSL::Crypto)
-    if(NOT DEFINED OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
-        if(EXISTS "C:/Program Files/OpenSSL-Win64")
-            set(OPENSSL_ROOT_DIR "C:/Program Files/OpenSSL-Win64")
-        elseif(EXISTS "C:/msys64-new/ucrt64")
-            set(OPENSSL_ROOT_DIR "C:/msys64-new/ucrt64")
-        endif()
-    endif()
-
     find_package(OpenSSL REQUIRED)
 endif()
 

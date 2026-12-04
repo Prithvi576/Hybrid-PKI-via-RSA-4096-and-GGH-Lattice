@@ -11,14 +11,16 @@
 #include <memory>
 #include <sstream>
 
+using namespace std;
+
 namespace
 {
-    using BioPtr = std::unique_ptr<BIO, decltype(&BIO_free)>;
-    using X509Ptr = std::unique_ptr<X509, decltype(&X509_free)>;
+    using BioPtr = unique_ptr<BIO, decltype(&BIO_free)>;
+    using X509Ptr = unique_ptr<X509, decltype(&X509_free)>;
 
-    std::string normalizeFingerprint(const std::string& input)
+    string normalizeFingerprint(const string& input)
     {
-        std::string result;
+        string result;
 
         for (unsigned char c : input) {
             if (std::isxdigit(c)) {
@@ -33,9 +35,9 @@ namespace
 }
 
 bool CertificateIdentityMapper::getSha256Fingerprint(
-    const std::string& certificatePath,
-    std::string& fingerprint,
-    std::string& error)
+    const string& certificatePath,
+    string& fingerprint,
+    string& error)
 {
     fingerprint.clear();
     error.clear();
@@ -78,11 +80,11 @@ bool CertificateIdentityMapper::getSha256Fingerprint(
         return false;
     }
 
-    std::ostringstream output;
-    output << std::uppercase << std::hex << std::setfill('0');
+    ostringstream output;
+    output << std::uppercase << hex << setfill('0');
 
     for (unsigned int i = 0; i < digestLength; ++i) {
-        output << std::setw(2)
+        output << setw(2)
                << static_cast<unsigned int>(digest[i]);
     }
 
@@ -91,9 +93,9 @@ bool CertificateIdentityMapper::getSha256Fingerprint(
 }
 
 bool CertificateIdentityMapper::certificateFingerprint(
-    const std::string& certificatePath,
-    std::string& fingerprint,
-    std::string& error)
+    const string& certificatePath,
+    string& fingerprint,
+    string& error)
 {
     return getSha256Fingerprint(
         certificatePath, fingerprint, error
@@ -101,10 +103,10 @@ bool CertificateIdentityMapper::certificateFingerprint(
 }
 
 bool CertificateIdentityMapper::addMapping(
-    const std::string& fingerprint,
-    const std::string& userId)
+    const string& fingerprint,
+    const string& userId)
 {
-    const std::string normalized =
+    const string normalized =
         normalizeFingerprint(fingerprint);
 
     if (normalized.size() != 64 || userId.empty()) {
@@ -131,11 +133,11 @@ bool CertificateIdentityMapper::addMapping(
 }
 
 bool CertificateIdentityMapper::mapValidatedCertificateToUser(
-    const std::string& certificatePath,
-    const std::string& trustedCaBundlePath,
-    const std::string& revokedSerialNumbersFile,
-    std::string& userId,
-    std::string& error) const
+    const string& certificatePath,
+    const string& trustedCaBundlePath,
+    const string& revokedSerialNumbersFile,
+    string& userId,
+    string& error) const
 {
     userId.clear();
     error.clear();
@@ -150,7 +152,7 @@ bool CertificateIdentityMapper::mapValidatedCertificateToUser(
         return false;
     }
 
-    std::string fingerprint;
+    string fingerprint;
 
     if (!getSha256Fingerprint(
             certificatePath, fingerprint, error)) {

@@ -1,7 +1,11 @@
 # Build products
-/build/
+build/
+cmake-build-*/
+/dist/
+/artifacts/
 /out/
-/CMakeFiles/
+CMakeFiles/
+Testing/
 CMakeCache.txt
 cmake_install.cmake
 *.obj
@@ -11,17 +15,26 @@ cmake_install.cmake
 *.lib
 *.dll
 *.exe
-dya*
 /third_party/
 
 # Private keys, certificates, and local cryptographic runtime material
 *.key
 *.pem
+!Person2/pki_test_certs/*.pem
+*.csr
+*.srl
+/pki_test_certs/*
+!/pki_test_certs/revoked_serials.txt
+!/pki_test_certs/README.md
 *.p12
 *.pfx
 *.der
 /keys/
 /runtime/
+web_profile/
+sender_data/
+receiver_data/
+test_sender_data/
 
 # Local logs, temporary data, and generated measurement output
 *.log
@@ -30,3 +43,17 @@ dya*
 /results/benchmarks/*
 /results/test_results/*
 /results/screenshots/*
+
+# Local IDE, OS and exported bundles
+.vs/
+.vscode/
+.idea/
+__pycache__/
+node_modules/
+.env
+.env.*
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.zip
+*.7z

@@ -14,12 +14,16 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 # -----------------------------------------------------------------------------
 # OpenSSL Global Configuration
 # -----------------------------------------------------------------------------
-if(NOT DEFINED OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
-    if(EXISTS "C:/Program Files/OpenSSL-Win64")
-        set(OPENSSL_ROOT_DIR "C:/Program Files/OpenSSL-Win64" CACHE PATH "OpenSSL development root")
-    elseif(EXISTS "C:/msys64-new/ucrt64")
-        set(OPENSSL_ROOT_DIR "C:/msys64-new/ucrt64" CACHE PATH "OpenSSL development root")
-    endif()
+if(NOT WIN32)
+    message(FATAL_ERROR "The desktop apps require Windows. Use setup.ps1 on Windows.")
+endif()
+if(NOT OPENSSL_ROOT_DIR AND DEFINED ENV{OPENSSL_ROOT_DIR})
+    set(OPENSSL_ROOT_DIR "$ENV{OPENSSL_ROOT_DIR}" CACHE PATH "OpenSSL development root")
+endif()
+if(NOT OPENSSL_ROOT_DIR)
+    find_path(OPENSSL_ROOT_DIR NAMES include/openssl/evp.h
+        HINTS "$ENV{ProgramFiles}/OpenSSL-Win64" "$ENV{SystemDrive}/OpenSSL-Win64"
+        DOC "OpenSSL development root")
 endif()
 
 find_path(OPENSSL_INCLUDE_DIR openssl/evp.h HINTS "${OPENSSL_ROOT_DIR}/include" REQUIRED)
@@ -30,9 +34,30 @@ find_file(OPENSSL_SSL_DLL NAMES libssl-4-x64.dll libssl-3-x64.dll libssl-1_1-x64
 
 # MinGW requires import libraries generated from the official .def files
 if(MINGW)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+        message(FATAL_ERROR "Use a 64-bit MinGW-w64 compiler for the Win64 OpenSSL dependencies.")
+    endif()
     set(OPENSSL_MINGW_IMPORT_DIR "${CMAKE_BINARY_DIR}/openssl-mingw")
     file(MAKE_DIRECTORY "${OPENSSL_MINGW_IMPORT_DIR}")
-    find_program(DLLTOOL_EXECUTABLE NAMES dlltool dlltool.exe REQUIRED)
+    get_filename_component(_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    find_program(DLLTOOL_EXECUTABLE NAMES dlltool dlltool.exe
+        HINTS "${_compiler_bin}" NO_DEFAULT_PATH REQUIRED)
+
+    # Regenerate import archives when OpenSSL or its export definitions change.
+    # A ZIP may contain archives from a different OpenSSL ABI or machine.
+    set(_openssl_signature "${OPENSSL_ROOT_DIR};${OPENSSL_CRYPTO_DLL};${OPENSSL_SSL_DLL}")
+    foreach(_component crypto ssl)
+        set(_def "${OPENSSL_ROOT_DIR}/lib/VC/x64/MD/lib${_component}.def")
+        if(NOT EXISTS "${_def}")
+            message(FATAL_ERROR "OpenSSL development exports missing: ${_def}. Install ShiningLight.OpenSSL.Dev or set OPENSSL_ROOT_DIR.")
+        endif()
+        file(SHA256 "${_def}" _hash)
+        string(APPEND _openssl_signature ";${_hash}")
+    endforeach()
+    if(NOT SCADA_OPENSSL_IMPORT_SIGNATURE STREQUAL _openssl_signature)
+        file(REMOVE "${OPENSSL_MINGW_IMPORT_DIR}/libcrypto.dll.a" "${OPENSSL_MINGW_IMPORT_DIR}/libssl.dll.a")
+        set(SCADA_OPENSSL_IMPORT_SIGNATURE "${_openssl_signature}" CACHE INTERNAL "OpenSSL import archive identity" FORCE)
+    endif()
 
     set(OPENSSL_DEF_CRYPTO "${OPENSSL_ROOT_DIR}/lib/VC/x64/MD/libcrypto.def")
     set(OPENSSL_CRYPTO_LIBRARY "${OPENSSL_MINGW_IMPORT_DIR}/libcrypto.dll.a")
@@ -101,6 +126,16 @@ function(copy_openssl_runtime target_name)
                         "$<TARGET_FILE_DIR:${target_name}>"
                 VERBATIM)
         endif()
+        if(MINGW)
+            get_filename_component(_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+            foreach(_runtime libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll)
+                if(EXISTS "${_compiler_bin}/${_runtime}")
+                    add_custom_command(TARGET ${target_name} POST_BUILD
+                        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_compiler_bin}/${_runtime}"
+                                "$<TARGET_FILE_DIR:${target_name}>" VERBATIM)
+                endif()
+            endforeach()
+        endif()
         if(EXISTS "${OPENSSL_SSL_DLL}")
             add_custom_command(TARGET ${target_name} POST_BUILD
                 COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${OPENSSL_SSL_DLL}"
@@ -121,4 +156,7 @@ enable_testing()
 # -----------------------------------------------------------------------------
 add_subdirectory(Person1)
 add_subdirectory(Person2)
+add_subdirectory(Person3)
+add_subdirectory(sender)
 add_subdirectory(integration)
+add_subdirectory(receiver)

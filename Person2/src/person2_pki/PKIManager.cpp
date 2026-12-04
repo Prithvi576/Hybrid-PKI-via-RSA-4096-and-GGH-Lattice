@@ -4,6 +4,8 @@
 #include <iostream>
 #include <stdexcept>
 
+using namespace std;
+
 PKIManager::PKIManager()
     : certificateAuthority(),
       certificateValidator(),
@@ -15,8 +17,8 @@ PKIManager::PKIManager()
 }
 
 void PKIManager::initialize(
-    const std::string& caName,
-    const std::string& caIdentifier)
+    const string& caName,
+    const string& caIdentifier)
 {
     if (caName.empty() || caIdentifier.empty())
     {
@@ -39,8 +41,8 @@ void PKIManager::initialize(
 }
 
 CertificateManager PKIManager::issueCertificate(
-    const std::string& subject,
-    const std::string& serialNumber)
+    const string& subject,
+    const string& serialNumber)
 {
     if (!initialized)
     {
@@ -64,7 +66,7 @@ CertificateManager PKIManager::issueCertificate(
 
 bool PKIManager::validateCertificate(
     const CertificateManager& certificate,
-    const std::string& expectedSerial) const
+    const string& expectedSerial) const
 {
     if (!initialized || expectedSerial.empty())
     {
@@ -101,8 +103,8 @@ bool PKIManager::validateCertificate(
 }
 
 void PKIManager::configureX509Validation(
-    const std::string& caBundlePath,
-    const std::string& revocationFilePath)
+    const string& caBundlePath,
+    const string& revocationFilePath)
 {
     if (caBundlePath.empty() || revocationFilePath.empty())
     {
@@ -116,8 +118,8 @@ void PKIManager::configureX509Validation(
 }
 
 bool PKIManager::validateX509Certificate(
-    const std::string& certificatePath,
-    std::string& error) const
+    const string& certificatePath,
+    string& error) const
 {
     error.clear();
 
@@ -149,7 +151,7 @@ bool PKIManager::validateX509Certificate(
 }
 
 bool PKIManager::revokeX509Certificate(
-    const std::string& serialNumber)
+    const string& serialNumber)
 {
     if (!initialized ||
         serialNumber.empty() ||
@@ -165,7 +167,7 @@ bool PKIManager::revokeX509Certificate(
 }
 
 bool PKIManager::revokeCertificate(
-    const std::string& serialNumber)
+    const string& serialNumber)
 {
     if (!initialized || serialNumber.empty())
     {
@@ -183,20 +185,20 @@ bool PKIManager::revokeCertificate(
 
 void PKIManager::displayPKIStatus() const
 {
-    std::cout << "\n========== PKI STATUS ==========\n";
+    cout << "\n========== PKI STATUS ==========\n";
 
     if (!initialized)
     {
-        std::cout << "PKI Status: Not initialized\n";
-        std::cout << "================================\n";
+        cout << "PKI Status: Not initialized\n";
+        cout << "================================\n";
         return;
     }
 
-    std::cout << "PKI Status: Initialized\n";
+    cout << "PKI Status: Initialized\n";
 
     certificateAuthority.displayCAInfo();
     certificateAuthority.displayIssuedCertificates();
     revocationManager.displayRevokedCertificates();
 
-    std::cout << "\n================================\n";
+    cout << "\n================================\n";
 }

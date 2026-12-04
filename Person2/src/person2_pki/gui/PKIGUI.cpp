@@ -5,6 +5,8 @@
 #include "../PKIManager.h"
 #include "../CertificateManager.h"
 
+using namespace std;
+
 PKIManager pki;
 CertificateManager certificate;
 
@@ -20,7 +22,7 @@ HWND detailsLabel;
 
 void UpdateStatus(HWND hwnd)
 {
-    std::string status;
+    string status;
 
     if (!certificateIssued)
     {
@@ -41,7 +43,7 @@ void UpdateStatus(HWND hwnd)
 
     SetWindowTextA(statusLabel, status.c_str());
 
-    std::string details =
+    string details =
         "Device: SCADA-PLC-01\n"
         "Issuer: SCADA-Root-CA\n"
         "Serial: SCADA-002";

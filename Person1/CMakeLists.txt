@@ -9,7 +9,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Include directories
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/crypto
-    ${CMAKE_CURRENT_SOURCE_DIR}/sender
     ${OPENSSL_INCLUDE_DIR}
 )
 
@@ -21,8 +20,7 @@ function(copy_openssl_runtime target_name)
     if(WIN32)
         set(_bin_candidates
             "${OPENSSL_ROOT_DIR}/bin"
-            "C:/Program Files/OpenSSL-Win64/bin"
-            "C:/msys64-new/ucrt64/bin"
+            "$ENV{ProgramFiles}/OpenSSL-Win64/bin"
         )
         set(_found_crypto_dll "")
         set(_found_ssl_dll "")
@@ -114,80 +112,3 @@ foreach(test_source IN LISTS TEST_SOURCES)
     copy_openssl_runtime(${test_source})
     add_test(NAME ${test_source} COMMAND ${test_source})
 endforeach()
-
-# -------------------------------------------------------------------
-# Person 1: TCP Framing Test
-# -------------------------------------------------------------------
-if(WIN32)
-    add_executable(test_framing
-        sender/networking/test_framing.cpp
-        sender/networking/sender_network.cpp
-    )
-    target_include_directories(test_framing PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/sender/networking
-        ${CMAKE_CURRENT_SOURCE_DIR}/sender
-    )
-    target_link_libraries(test_framing PRIVATE ws2_32)
-    copy_openssl_runtime(test_framing)
-    add_test(NAME test_framing COMMAND test_framing)
-
-    # HTTP Bridge Integration Test
-    add_executable(test_http_bridge
-        sender/gui/test_http_bridge.cpp
-        sender/gui/http_bridge.cpp
-        sender/storage/local_storage.cpp
-        sender/machines/machine_manager.cpp
-        sender/messaging/message_store.cpp
-        sender/networking/sender_network.cpp
-    )
-    target_include_directories(test_http_bridge PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/crypto
-        ${CMAKE_CURRENT_SOURCE_DIR}/sender
-        ${OPENSSL_INCLUDE_DIR}
-    )
-    target_link_libraries(test_http_bridge PRIVATE hybrid_crypto ws2_32)
-    copy_openssl_runtime(test_http_bridge)
-    add_test(NAME test_http_bridge COMMAND test_http_bridge)
-endif()
-
-# -------------------------------------------------------------------
-# Person 1: Sender GUI Executable
-# -------------------------------------------------------------------
-if(WIN32)
-    add_executable(sender_gui WIN32
-        sender/gui/sender_gui.cpp
-        sender/gui/http_bridge.cpp
-        sender/storage/local_storage.cpp
-        sender/machines/machine_manager.cpp
-        sender/messaging/message_store.cpp
-        sender/networking/sender_network.cpp
-    )
-
-    target_include_directories(sender_gui PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/crypto
-        ${CMAKE_CURRENT_SOURCE_DIR}/sender
-        ${OPENSSL_INCLUDE_DIR}
-    )
-
-    target_link_libraries(sender_gui PRIVATE
-        hybrid_crypto
-        comctl32
-        gdi32
-        user32
-        ws2_32
-    )
-
-    if(MINGW)
-        target_compile_definitions(sender_gui PRIVATE UNICODE _UNICODE)
-        target_link_options(sender_gui PRIVATE -municode)
-    endif()
-
-    copy_openssl_runtime(sender_gui)
-
-    add_custom_command(TARGET sender_gui POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/sender/ui"
-        "$<TARGET_FILE_DIR:sender_gui>/ui"
-        COMMENT "Copying Hawk UI assets to output directory"
-    )
-endif()

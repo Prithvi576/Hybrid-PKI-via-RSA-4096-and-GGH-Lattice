@@ -1,15 +1,17 @@
 #include "CertificateManager.h"
 #include <iostream>
 
+using namespace std;
+
 CertificateManager::CertificateManager()
     : subject(), issuer(), serialNumber()
 {
 }
 
 void CertificateManager::setCertificateInfo(
-    const std::string& subjectValue,
-    const std::string& issuerValue,
-    const std::string& serialNumberValue)
+    const string& subjectValue,
+    const string& issuerValue,
+    const string& serialNumberValue)
 {
     subject = subjectValue;
     issuer = issuerValue;
@@ -18,7 +20,7 @@ void CertificateManager::setCertificateInfo(
 
 void CertificateManager::displayCertificateInfo() const
 {
-    std::cout << "----- Certificate Information -----\n"
+    cout << "----- Certificate Information -----\n"
               << "Subject      : " << subject << '\n'
               << "Issuer       : " << issuer << '\n'
               << "Serial Number: " << serialNumber << '\n'
@@ -30,24 +32,24 @@ bool CertificateManager::validateCertificate() const
     return !subject.empty() && !issuer.empty() && !serialNumber.empty();
 }
 
-std::string CertificateManager::getCertificateSummary() const
+string CertificateManager::getCertificateSummary() const
 {
     return "Subject: " + subject +
            "\nIssuer: " + issuer +
            "\nSerial Number: " + serialNumber;
 }
 
-const std::string& CertificateManager::getSubject() const
+const string& CertificateManager::getSubject() const
 {
     return subject;
 }
 
-const std::string& CertificateManager::getIssuer() const
+const string& CertificateManager::getIssuer() const
 {
     return issuer;
 }
 
-const std::string& CertificateManager::getSerialNumber() const
+const string& CertificateManager::getSerialNumber() const
 {
     return serialNumber;
 }
