@@ -16,26 +16,28 @@
 #include <string>
 #include <unordered_set>
 
+using namespace std;
+
 namespace
 {
-    using BioPtr = std::unique_ptr<BIO, decltype(&BIO_free)>;
-    using PKeyPtr = std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
+    using BioPtr = unique_ptr<BIO, decltype(&BIO_free)>;
+    using PKeyPtr = unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)>;
     using PKeyCtxPtr =
-        std::unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)>;
-    using X509Ptr = std::unique_ptr<X509, decltype(&X509_free)>;
-    using ReqPtr = std::unique_ptr<X509_REQ, decltype(&X509_REQ_free)>;
+        unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)>;
+    using X509Ptr = unique_ptr<X509, decltype(&X509_free)>;
+    using ReqPtr = unique_ptr<X509_REQ, decltype(&X509_REQ_free)>;
     using ExtPtr =
-        std::unique_ptr<X509_EXTENSION, decltype(&X509_EXTENSION_free)>;
-    using BnPtr = std::unique_ptr<BIGNUM, decltype(&BN_free)>;
+        unique_ptr<X509_EXTENSION, decltype(&X509_EXTENSION_free)>;
+    using BnPtr = unique_ptr<BIGNUM, decltype(&BN_free)>;
     using Asn1IntPtr =
-        std::unique_ptr<ASN1_INTEGER, decltype(&ASN1_INTEGER_free)>;
+        unique_ptr<ASN1_INTEGER, decltype(&ASN1_INTEGER_free)>;
     using GeneralNamesPtr =
-        std::unique_ptr<GENERAL_NAMES, decltype(&GENERAL_NAMES_free)>;
-    using ExtensionsPtr = std::unique_ptr<
+        unique_ptr<GENERAL_NAMES, decltype(&GENERAL_NAMES_free)>;
+    using ExtensionsPtr = unique_ptr<
         STACK_OF(X509_EXTENSION),
         void (*)(STACK_OF(X509_EXTENSION)*)>;
 
-    std::string opensslError(const std::string& context)
+    string opensslError(const string& context)
     {
         const unsigned long code = ERR_get_error();
 
@@ -53,7 +55,7 @@ namespace
         X509* issuer,
         int nid,
         const char* value,
-        std::string& error)
+        string& error)
     {
         X509V3_CTX context;
         X509V3_set_ctx(
@@ -67,14 +69,14 @@ namespace
 
         if (!extension) {
             error = opensslError(
-                std::string("Could not create certificate extension: ") +
+                string("Could not create certificate extension: ") +
                 OBJ_nid2sn(nid));
             return false;
         }
 
         if (X509_add_ext(certificate, extension.get(), -1) != 1) {
             error = opensslError(
-                std::string("Could not add certificate extension: ") +
+                string("Could not add certificate extension: ") +
                 OBJ_nid2sn(nid));
             return false;
         }
@@ -84,8 +86,8 @@ namespace
 
     bool writeCertificate(
         X509* certificate,
-        const std::string& path,
-        std::string& error)
+        const string& path,
+        string& error)
     {
         BioPtr output(BIO_new_file(path.c_str(), "wb"), BIO_free);
 
@@ -104,8 +106,8 @@ namespace
 
     bool getCommonName(
         const X509_NAME* name,
-        std::string& commonName,
-        std::string& error)
+        string& commonName,
+        string& error)
     {
         const int index =
             X509_NAME_get_index_by_NID(name, NID_commonName, -1);
@@ -129,7 +131,7 @@ namespace
 
         commonName.assign(
             reinterpret_cast<const char*>(utf8),
-            static_cast<std::size_t>(length));
+            static_cast<size_t>(length));
 
         OPENSSL_free(utf8);
 
@@ -144,8 +146,8 @@ namespace
     // Accept exactly one DNS SAN, and require an exact authorization match.
     bool csrContainsAuthorizedDnsName(
         X509_REQ* request,
-        const std::string& authorizedDns,
-        std::string& error)
+        const string& authorizedDns,
+        string& error)
     {
         if (authorizedDns.empty()) {
             error = "An authorized DNS SAN is required.";
@@ -218,14 +220,14 @@ namespace
 
         if (!bytes || length <= 0 ||
             std::memchr(bytes, '\0',
-                        static_cast<std::size_t>(length)) != nullptr) {
+                        static_cast<size_t>(length)) != nullptr) {
             error = "CSR contains an invalid DNS SAN.";
             return false;
         }
 
-        const std::string dns(
+        const string dns(
             reinterpret_cast<const char*>(bytes),
-            static_cast<std::size_t>(length));
+            static_cast<size_t>(length));
 
         if (dns != authorizedDns) {
             error = "CSR DNS SAN does not match the authorized identity.";
@@ -236,9 +238,9 @@ namespace
     }
 
     bool parseSerial(
-        const std::string& serialHex,
+        const string& serialHex,
         Asn1IntPtr& serial,
-        std::string& error)
+        string& error)
     {
         if (serialHex.empty()) {
             error = "Certificate serial number is required.";
@@ -289,9 +291,9 @@ namespace
 
     // Normalize an ASN.1 serial number to hexadecimal for duplicate checks.
     // This prevents leading zeros or letter case from bypassing the check.
-    std::string canonicalSerialHex(
+    string canonicalSerialHex(
         const ASN1_INTEGER* serial,
-        std::string& error)
+        string& error)
     {
         BIGNUM* rawNumber = ASN1_INTEGER_to_BN(serial, nullptr);
 
@@ -308,38 +310,38 @@ namespace
             return {};
         }
 
-        std::string result(rawHex);
+        string result(rawHex);
         OPENSSL_free(rawHex);
         return result;
     }
 
     constexpr const char* SERIAL_REGISTRY_HEADER = "PKI_SERIAL_REGISTRY_V1";
 
-    std::string serialRegistryPath(const std::string& caCertificatePath)
+    string serialRegistryPath(const string& caCertificatePath)
     {
         return caCertificatePath + ".serials";
     }
 
     bool readSerialRegistry(
-        const std::string& path,
-        std::unordered_set<std::string>& serials,
-        std::string& error)
+        const string& path,
+        std::unordered_set<string>& serials,
+        string& error)
     {
-        std::ifstream input(path);
+        ifstream input(path);
 
         if (!input) {
             error = "Could not open CA serial registry: " + path;
             return false;
         }
 
-        std::string line;
+        string line;
         if (!std::getline(input, line) ||
             line != SERIAL_REGISTRY_HEADER) {
             error = "CA serial registry has an invalid or missing header.";
             return false;
         }
 
-        std::unordered_set<std::string> loaded;
+        std::unordered_set<string> loaded;
         while (std::getline(input, line)) {
             if (line.empty()) {
                 error = "CA serial registry contains an empty entry.";
@@ -372,10 +374,10 @@ namespace
     }
 
     bool initializeSerialRegistry(
-        const std::string& path,
-        std::string& error)
+        const string& path,
+        string& error)
     {
-        std::ofstream output(path, std::ios::out | std::ios::trunc);
+        ofstream output(path, ios::out | ios::trunc);
         if (!output) {
             error = "Could not create CA serial registry: " + path;
             return false;
@@ -393,11 +395,11 @@ namespace
     }
 
     bool appendSerialToRegistry(
-        const std::string& path,
-        const std::string& serial,
-        std::string& error)
+        const string& path,
+        const string& serial,
+        string& error)
     {
-        std::ofstream output(path, std::ios::out | std::ios::app);
+        ofstream output(path, ios::out | ios::app);
         if (!output) {
             error = "Could not open CA serial registry for update: " + path;
             return false;
@@ -414,7 +416,7 @@ namespace
         return true;
     }
 
-    bool validateLoadedRootCA(X509* certificate, std::string& error)
+    bool validateLoadedRootCA(X509* certificate, string& error)
     {
         if (X509_check_ca(certificate) <= 0) {
             error = "Loaded certificate is not marked as a CA certificate.";
@@ -509,12 +511,12 @@ void X509CertificateAuthority::clear() noexcept
 }
 
 bool X509CertificateAuthority::createCA(
-    const std::string& commonName,
-    const std::string& privateKeyFile,
-    const std::string& certificateFile,
-    const std::string& passphrase,
+    const string& commonName,
+    const string& privateKeyFile,
+    const string& certificateFile,
+    const string& passphrase,
     int validityDays,
-    std::string& error)
+    string& error)
 {
     error.clear();
     ERR_clear_error();
@@ -682,10 +684,10 @@ bool X509CertificateAuthority::createCA(
 }
 
 bool X509CertificateAuthority::loadCA(
-    const std::string& privateKeyFile,
-    const std::string& certificateFile,
-    const std::string& passphrase,
-    std::string& error)
+    const string& privateKeyFile,
+    const string& certificateFile,
+    const string& passphrase,
+    string& error)
 {
     error.clear();
     ERR_clear_error();
@@ -743,7 +745,7 @@ bool X509CertificateAuthority::loadCA(
         return false;
     }
 
-    std::string commonName;
+    string commonName;
 
     if (!getCommonName(
             X509_get_subject_name(certificate.get()),
@@ -751,7 +753,7 @@ bool X509CertificateAuthority::loadCA(
         return false;
     }
 
-    std::unordered_set<std::string> loadedSerials;
+    std::unordered_set<string> loadedSerials;
     if (!readSerialRegistry(
             serialRegistryPath(certificateFile), loadedSerials, error)) {
         return false;
@@ -777,24 +779,24 @@ bool X509CertificateAuthority::isReady() const
            X509_check_ca(caCertificate) > 0;
 }
 
-const std::string& X509CertificateAuthority::getCAName() const
+const string& X509CertificateAuthority::getCAName() const
 {
     return caName;
 }
 
-const std::string& X509CertificateAuthority::getCertificatePath() const
+const string& X509CertificateAuthority::getCertificatePath() const
 {
     return certificatePath;
 }
 
 bool X509CertificateAuthority::issueCertificateFromCSR(
-    const std::string& csrFile,
-    const std::string& outputCertificateFile,
-    const std::string& authorizedCommonName,
-    const std::string& authorizedSanDns,
-    const std::string& serialNumberHex,
+    const string& csrFile,
+    const string& outputCertificateFile,
+    const string& authorizedCommonName,
+    const string& authorizedSanDns,
+    const string& serialNumberHex,
     int validityDays,
-    std::string& error)
+    string& error)
 {
     error.clear();
     ERR_clear_error();
@@ -853,7 +855,7 @@ bool X509CertificateAuthority::issueCertificateFromCSR(
         return false;
     }
 
-    std::string requestedCommonName;
+    string requestedCommonName;
 
     if (!getCommonName(
             X509_REQ_get_subject_name(request.get()),
@@ -877,7 +879,7 @@ bool X509CertificateAuthority::issueCertificateFromCSR(
         return false;
     }
 
-    const std::string canonicalSerial =
+    const string canonicalSerial =
         canonicalSerialHex(serial.get(), error);
 
     if (canonicalSerial.empty()) {

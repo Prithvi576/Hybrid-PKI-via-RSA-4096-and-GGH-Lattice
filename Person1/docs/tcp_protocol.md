@@ -3,7 +3,7 @@
 
 **Version:** 1.0  
 **Status:** Frozen — do not change without a documented compatibility reason  
-**Authoritative implementation:** [`sender/networking/sender_network.cpp`](../sender/networking/sender_network.cpp)
+**Authoritative implementation:** [`sender/networking/sender_network.cpp`](../../sender/networking/sender_network.cpp)
 
 ---
 
@@ -160,7 +160,7 @@ for the current key lifecycle and the open integration requirements.
 
 ## 9. Reference Implementation
 
-`frameMessage()` source: [`sender/networking/sender_network.cpp`](../sender/networking/sender_network.cpp)  
+`frameMessage()` source: [`sender/networking/sender_network.cpp`](../../sender/networking/sender_network.cpp)\
 `TcpClient::sendFrame()` source: same file  
-Limit constants: [`sender/networking/sender_network.hpp`](../sender/networking/sender_network.hpp)  
-Framing tests: [`sender/networking/test_framing.cpp`](../sender/networking/test_framing.cpp)
+Limit constants: [`sender/networking/sender_network.hpp`](../../sender/networking/sender_network.hpp)\
+Framing tests: [`sender/networking/test_framing.cpp`](../../sender/networking/test_framing.cpp)

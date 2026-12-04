@@ -26,6 +26,7 @@ struct RSAKeyPair {
 };
 
 RSAKeyPair                generateRSAKeyPair();
+RSAKeyPair                loadRSAPrivateKey(const std::string& path);
 std::vector<unsigned char> signRSA(const std::string& message, const RSAKeyPair& key_pair);
 bool                       verifyRSA(const std::string& message,
                                      const std::vector<unsigned char>& signature,

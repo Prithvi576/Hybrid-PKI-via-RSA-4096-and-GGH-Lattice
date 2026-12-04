@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#11161b" />
+    <meta name="color-scheme" content="dark" />
+    <title>Receiver</title>
+
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="dash-shell">
+      <!-- Mini Rail Navigation -->
+
+      <!-- Main Application Shell -->
+      <div class="dash-workspace">
+        <!-- Top Navigation & Status Bar -->
+        <header class="dash-header">
+          <div class="header-titles">
+            <div class="badge-eyebrow">
+              <span class="pulse-indicator online" id="backendPulse"></span>
+              <span id="backendStatusText">Starting…</span>
+            </div>
+            <h1>Receiver</h1>
+          </div>
+          <div class="header-actions">
+            <div class="live-pill">
+              <label class="switch-label">
+                <input type="checkbox" id="autoPollCheck" checked />
+                <span>Auto-refresh</span>
+              </label>
+              <span class="last-sync" id="lastSyncTime">Syncing...</span>
+            </div>
+            <button
+              class="btn-refresh"
+              id="btnManualRefresh"
+              title="Refresh metrics and logs"
+            >
+              Refresh
+            </button>
+            <button
+              class="btn-reset-plc"
+              id="btnResetPlc"
+              title="Reset simulated PLC actuators to safe baseline"
+            >
+              Reset simulator
+            </button>
+          </div>
+        </header>
+
+        <!-- View Navigation Tabs -->
+        <nav class="view-tabs">
+          <button
+            class="view-tab active"
+            data-view="view-overview"
+            id="tabOverview"
+          >
+            Overview
+          </button>
+          <button class="view-tab" data-view="view-testing" id="tabTesting">
+            Testing &amp; Pipeline
+          </button>
+          <button class="view-tab" data-view="view-logs" id="tabLogs">
+            Audit Logs <span class="counter-badge" id="logCountBadge">0</span>
+          </button>
+        </nav>
+
+        <!-- VIEW 1: Overview & Health -->
+        <main class="view-pane active" id="view-overview">
+          <!-- System Status Row -->
+          <section class="receiver-summary">
+            <div class="receiver-summary-item">
+              <span class="summary-label">Machine address</span>
+              <div class="summary-line">
+                <strong id="valReceiverEndpoint">—</strong>
+              </div>
+            </div>
+            <div class="receiver-summary-item">
+              <span class="summary-label">Computer</span>
+              <div class="summary-line">
+                <strong id="receiverHostname">—</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cryptographic & Policy Pipeline Breakdown -->
+          <section class="overview-split">
+            <div class="panel-box live-stats-panel">
+              <h2 class="panel-title">Commands</h2>
+              <div class="stat-bars">
+                <div class="stat-summary-row">
+                  <div class="summary-metric">
+                    <span class="metric-num total" id="statTotalCommands"
+                      >0</span
+                    >
+                    <span class="metric-txt">Total Received</span>
+                  </div>
+                  <div class="summary-metric">
+                    <span class="metric-num accepted" id="statAcceptedCommands"
+                      >0</span
+                    >
+                    <span class="metric-txt">Accepted & Executed</span>
+                  </div>
+                  <div class="summary-metric">
+                    <span class="metric-num rejected" id="statRejectedCommands"
+                      >0</span
+                    >
+                    <span class="metric-txt">Rejected / Blocked</span>
+                  </div>
+                </div>
+
+                <div class="category-breakdown">
+                  <h4>Rejections</h4>
+                  <div class="breakdown-row">
+                    <span>Cryptographic Signature Violations</span>
+                    <b id="catSigViolations">0</b>
+                  </div>
+                  <div class="breakdown-row">
+                    <span>Certificate & Trust Failures</span>
+                    <b id="catCertFailures">0</b>
+                  </div>
+                  <div class="breakdown-row">
+                    <span>Replay / Freshness Violations</span>
+                    <b id="catReplayViolations">0</b>
+                  </div>
+                  <div class="breakdown-row">
+                    <span>RBAC Access Control Denied</span>
+                    <b id="catRbacDenied">0</b>
+                  </div>
+                  <div class="breakdown-row">
+                    <span>Malformed Request Frames</span>
+                    <b id="catMalformedFrames">0</b>
+                  </div>
+                </div>
+
+                <div class="plc-actuator-widget">
+                  <h4>
+                    Current state <small class="source-label">Simulator</small>
+                  </h4>
+                  <div class="actuator-grid">
+                    <div class="actuator-item">
+                      <span class="actuator-name">Valve</span>
+                      <span class="actuator-state" id="actuatorValveState"
+                        >CLOSED</span
+                      >
+                    </div>
+                    <div class="actuator-item">
+                      <span class="actuator-name">Pump</span>
+                      <span class="actuator-state" id="actuatorPumpState"
+                        >STOPPED</span
+                      >
+                    </div>
+                    <div class="actuator-item">
+                      <span class="actuator-name">Pressure</span>
+                      <span class="actuator-state" id="actuatorPressureState"
+                        >—</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Recent Alerts Feed -->
+          <section class="panel-box mt-4">
+            <div class="panel-head-row">
+              <h2 class="panel-title">Recent activity</h2>
+              <button class="link-btn" id="btnGoToLogs">View all</button>
+            </div>
+            <div class="recent-events-table-wrap">
+              <table class="data-table" id="tableRecentEvents">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Outcome</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyRecentEvents">
+                  <tr>
+                    <td colspan="5" class="table-empty">
+                      No security events recorded yet. Run a test attack to
+                      observe fail-closed detection.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+
+        <!-- VIEW 2: Attack Lab & Validation -->
+        <main class="view-pane" id="view-testing">
+          <div class="attack-layout">
+            <!-- Left Column: Attack Suite & Command Submission -->
+            <div class="attack-controls">
+              <div class="panel-box">
+                <h2 class="panel-title">
+                  🎯 Predefined Attack Simulation Scenarios
+                </h2>
+                <p class="panel-desc">
+                  Execute real, implemented security attack vectors against the
+                  live C++ verification engine.
+                </p>
+
+                <div class="attack-button-grid">
+                  <button class="btn-attack btn-valid" data-scenario="valid">
+                    <span class="btn-attack-title"
+                      >✅ Submit Valid Command</span
+                    >
+                    <small
+                      >Operator_A · OPEN_VALVE · Valid RSA & GGH
+                      signatures</small
+                    >
+                  </button>
+
+                  <button
+                    class="btn-attack btn-danger"
+                    data-scenario="tamper_command"
+                  >
+                    <span class="btn-attack-title"
+                      >⚡ In-Flight Command Tampering</span
+                    >
+                    <small
+                      >Signatures generated for command A; payload mutated to
+                      B</small
+                    >
+                  </button>
+
+                  <button class="btn-attack btn-danger" data-scenario="replay">
+                    <span class="btn-attack-title">🔁 Replay Attack</span>
+                    <small
+                      >Resend previous valid command with duplicate sequence
+                      ID</small
+                    >
+                  </button>
+
+                  <button
+                    class="btn-attack btn-warn"
+                    data-scenario="unauthorized_role"
+                  >
+                    <span class="btn-attack-title"
+                      >🚫 Privilege Escalation (RBAC)</span
+                    >
+                    <small
+                      >Operator role attempting Engineer-only critical
+                      command</small
+                    >
+                  </button>
+
+                  <button
+                    class="btn-attack btn-danger"
+                    data-scenario="untrusted_ca"
+                  >
+                    <span class="btn-attack-title"
+                      >📜 Untrusted CA Certificate</span
+                    >
+                    <small
+                      >Attacker certificate signed by rogue/untrusted root
+                      CA</small
+                    >
+                  </button>
+
+                  <button
+                    class="btn-attack btn-danger"
+                    data-scenario="revoked_cert"
+                  >
+                    <span class="btn-attack-title">⛔ Revoked Certificate</span>
+                    <small>Certificate present on serial blacklist</small>
+                  </button>
+
+                  <button
+                    class="btn-attack btn-danger"
+                    data-scenario="invalid_rsa"
+                  >
+                    <span class="btn-attack-title"
+                      >❌ Corrupted RSA-4096 Signature</span
+                    >
+                    <small>Altered bit in RSA-PSS signature buffer</small>
+                  </button>
+
+                  <button
+                    class="btn-attack btn-danger"
+                    data-scenario="invalid_ggh"
+                  >
+                    <span class="btn-attack-title"
+                      >❌ Corrupted GGH Lattice Signature</span
+                    >
+                    <small>Perturbed vector in GGH signature payload</small>
+                  </button>
+
+                  <button
+                    class="btn-attack btn-warn"
+                    data-scenario="missing_key"
+                  >
+                    <span class="btn-attack-title"
+                      >❓ Missing Cryptographic Keys</span
+                    >
+                    <small
+                      >Sender identity has no public keys in trusted
+                      registry</small
+                    >
+                  </button>
+                </div>
+              </div>
+
+              <!-- Custom Command Submission Form -->
+              <div class="panel-box mt-3">
+                <h2 class="panel-title">📝 Custom SCADA Command Dispatcher</h2>
+                <form id="formCustomCommand" class="custom-cmd-form">
+                  <div class="form-row-2">
+                    <label>
+                      Sender Identity
+                      <select id="customSenderId" required>
+                        <option value="Operator_A">
+                          Operator_A (Authorized)
+                        </option>
+                        <option value="Engineer_B">
+                          Engineer_B (registration required)
+                        </option>
+                        <option value="Admin_C">
+                          Admin_C (registration required)
+                        </option>
+                        <option value="Untrusted_X">
+                          Untrusted_X (Unregistered)
+                        </option>
+                      </select>
+                    </label>
+                    <label>
+                      Target SCADA Device
+                      <input
+                        type="text"
+                        id="customTargetDevice"
+                        value="PLC_01"
+                        required
+                      />
+                    </label>
+                  </div>
+
+                  <div class="form-row-2">
+                    <label>
+                      SCADA Action
+                      <select id="customCommandType" required>
+                        <option value="OPEN_VALVE">
+                          OPEN_VALVE (Operator+)
+                        </option>
+                        <option value="CLOSE_VALVE">
+                          CLOSE_VALVE (Operator+)
+                        </option>
+                        <option value="START_PUMP">
+                          START_PUMP (Operator+)
+                        </option>
+                        <option value="STOP_PUMP">STOP_PUMP (Operator+)</option>
+                        <option value="CONFIGURE_SYSTEM">
+                          CONFIGURE_SYSTEM (Engineer+)
+                        </option>
+                        <option value="STATUS" selected>STATUS (All Roles)</option>
+                        <option value="SHUTDOWN_PLANT">
+                          SHUTDOWN_PLANT (Admin+)
+                        </option>
+                      </select>
+                    </label>
+
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="btn-submit-cmd"
+                    id="btnSubmitCustom"
+                  >
+                    <span>🔒</span> Dispatch &amp; Validate Through Hybrid PKI
+                    Engine
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right Column: 8-Stage Pipeline Results -->
+            <div class="attack-results">
+              <div class="panel-box">
+                <div class="results-top">
+                  <h2 class="panel-title">
+                    🔍 8-Stage Security Verification Pipeline
+                  </h2>
+                  <span class="results-timestamp" id="resTimestamp"
+                    >Ready for input</span
+                  >
+                </div>
+
+                <!-- Overall Verdict Banner -->
+                <div class="verdict-banner idle" id="verdictBanner">
+                  <div class="verdict-icon" id="verdictIcon">◎</div>
+                  <div class="verdict-body">
+                    <h3 id="verdictTitle">Pipeline Idle</h3>
+                    <p id="verdictMessage">
+                      Click any test scenario or submit a command to begin
+                      verification.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- 8 Pipeline Stages -->
+                <div class="stages-container" id="stagesContainer">
+                  <!-- Stage 1 -->
+                  <div class="stage-card" id="stage-1">
+                    <div class="stage-num">01</div>
+                    <div class="stage-info">
+                      <strong>Request Format &amp; Framing</strong>
+                      <span class="stage-desc" id="stage-desc-1"
+                        >Awaiting frame parsing...</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-1"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 2 -->
+                  <div class="stage-card" id="stage-2">
+                    <div class="stage-num">02</div>
+                    <div class="stage-info">
+                      <strong>X.509 Certificate &amp; Trust Chain</strong>
+                      <span class="stage-desc" id="stage-desc-2"
+                        >Root CA verification &amp; blacklist revocation
+                        check</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-2"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 3 -->
+                  <div class="stage-card" id="stage-3">
+                    <div class="stage-num">03</div>
+                    <div class="stage-info">
+                      <strong>Identity &amp; Key Binding</strong>
+                      <span class="stage-desc" id="stage-desc-3"
+                        >Certificate Subject CN mapped to authorized
+                        identity</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-3"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 4 -->
+                  <div class="stage-card" id="stage-4">
+                    <div class="stage-num">04</div>
+                    <div class="stage-info">
+                      <strong>RSA-4096 (PSS) Classical Verification</strong>
+                      <span class="stage-desc" id="stage-desc-4"
+                        >SHA-256 digest validation with RSA public key</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-4"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 5 -->
+                  <div class="stage-card" id="stage-5">
+                    <div class="stage-num">05</div>
+                    <div class="stage-info">
+                      <strong>GGH Lattice Post-Quantum Verification</strong>
+                      <span class="stage-desc" id="stage-desc-5"
+                        >CVP closest vector test via public lattice basis</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-5"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 6 -->
+                  <div class="stage-card" id="stage-6">
+                    <div class="stage-num">06</div>
+                    <div class="stage-info">
+                      <strong>Replay &amp; Freshness Protection</strong>
+                      <span class="stage-desc" id="stage-desc-6"
+                        >Sequence counter ordering and 300s timestamp
+                        window</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-6"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 7 -->
+                  <div class="stage-card" id="stage-7">
+                    <div class="stage-num">07</div>
+                    <div class="stage-info">
+                      <strong>Role-Based Access Control (RBAC)</strong>
+                      <span class="stage-desc" id="stage-desc-7"
+                        >Permission matrix lookup for requested SCADA
+                        action</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-7"
+                      >NOT RUN</span
+                    >
+                  </div>
+
+                  <!-- Stage 8 -->
+                  <div class="stage-card" id="stage-8">
+                    <div class="stage-num">08</div>
+                    <div class="stage-info">
+                      <strong>PLC Physical Actuator Execution</strong>
+                      <span class="stage-desc" id="stage-desc-8"
+                        >Hardware state mutation only if all stages pass</span
+                      >
+                    </div>
+                    <span class="stage-badge not-run" id="stage-badge-8"
+                      >NOT RUN</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Actuator Decision Banner -->
+                <div class="actuator-decision-box" id="actuatorDecisionBox">
+                  <strong>Industrial Actuator Safety Status:</strong>
+                  <span id="actuatorDecisionText"
+                    >No command executed yet. Baseline safe state
+                    preserved.</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- VIEW 3: Security Audit Logs -->
+        <main class="view-pane" id="view-logs">
+          <div class="panel-box">
+            <div class="logs-toolbar">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input
+                  type="text"
+                  id="logSearchInput"
+                  placeholder="Filter by user, command, category, or detail..."
+                />
+              </div>
+
+              <div class="filter-group">
+                <select id="logOutcomeFilter">
+                  <option value="ALL">All Outcomes</option>
+                  <option value="ACCEPTED">Accepted Only</option>
+                  <option value="REJECTED">Rejected Only</option>
+                  <option value="WARNING">Warnings Only</option>
+                </select>
+
+                <select id="logCategoryFilter">
+                  <option value="ALL">All Categories</option>
+                  <option value="SIGNATURE">Signature Failures</option>
+                  <option value="CERTIFICATE">Certificate / Trust</option>
+                  <option value="TRANSPORT">TLS / Connection</option>
+                  <option value="REPLAY">Replay Violations</option>
+                  <option value="RBAC">RBAC Access Control</option>
+                  <option value="EXECUTION">Execution Events</option>
+                </select>
+
+                <button class="btn-clear-filters" id="btnClearFilters">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div class="full-table-wrap">
+              <table class="data-table" id="tableFullLogs">
+                <thead>
+                  <tr>
+                    <th style="width: 130px">Timestamp</th>
+                    <th style="width: 100px">Outcome</th>
+                    <th style="width: 130px">Category</th>
+                    <th style="width: 140px">Subject</th>
+                    <th>Action / Details</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyFullLogs">
+                  <tr>
+                    <td colspan="5" class="table-empty">
+                      Loading audit events from backend...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+  </body>
+</html>

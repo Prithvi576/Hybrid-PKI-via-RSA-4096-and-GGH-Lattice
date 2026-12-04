@@ -58,7 +58,7 @@ Key pairs are generated at runtime and stored **in memory only** in the
 `MachineKeys` struct, which is held in `MachineManager::keys_` (an
 `unordered_map<string, MachineKeys>`).
 
-Source: [`sender/machines/machine_manager.hpp`](../sender/machines/machine_manager.hpp)
+Source: [`sender/machines/machine_manager.hpp`](../../sender/machines/machine_manager.hpp)
 
 ```cpp
 struct MachineKeys {
@@ -102,8 +102,8 @@ identifiers.
 
 ## 5. Machine Identity and Key Association
 
-Source: [`sender/machines/machine_manager.hpp`](../sender/machines/machine_manager.hpp),
-[`sender/storage/local_storage.hpp`](../sender/storage/local_storage.hpp)
+Source: [`sender/machines/machine_manager.hpp`](../../sender/machines/machine_manager.hpp),
+[`sender/storage/local_storage.hpp`](../../sender/storage/local_storage.hpp)
 
 - Each machine is assigned a UUID-like string ID (`MachineRecord::id`).
 - Machines are persisted to `machines.json` via `LocalStorage::saveMachines()`.

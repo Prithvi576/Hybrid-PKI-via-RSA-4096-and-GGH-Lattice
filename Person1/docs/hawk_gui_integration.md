@@ -86,11 +86,11 @@ Run the root PowerShell setup script to configure, compile all targets, and run 
 ```
 
 ### Launch Application
-To compile, verify tests, and launch the Hawk PKI Messenger desktop application:
+Run root `setup.ps1` separately to compile and test. To launch the built Sender:
 ```powershell
-.\run.ps1
+.\run_s.ps1
 ```
-Or with `-SkipTests` to launch immediately:
+The launcher starts the app directly; it does not run setup, build or tests.
 ```powershell
-.\run.ps1 -SkipTests
+.\run_s.ps1
 ```

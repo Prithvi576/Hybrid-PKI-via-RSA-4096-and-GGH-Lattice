@@ -54,3 +54,37 @@ if(WIN32 AND COMMAND copy_openssl_runtime)
 endif()
 
 add_test(NAME test_integration COMMAND test_integration)
+
+# -------------------------------------------------------------
+# End-to-End Mutual TLS Network Integration Test
+# -------------------------------------------------------------
+if(EXISTS "${CMAKE_SOURCE_DIR}/Person3/tests/test_network_integration.cpp")
+    add_executable(test_network_integration
+        ${CMAKE_SOURCE_DIR}/Person3/tests/test_network_integration.cpp
+    )
+    target_include_directories(test_network_integration PRIVATE
+        ${CMAKE_SOURCE_DIR}/Person3
+        ${CMAKE_SOURCE_DIR}/Person3/scada
+        ${CMAKE_SOURCE_DIR}/Person1/crypto
+        ${CMAKE_SOURCE_DIR}/sender
+        ${CMAKE_SOURCE_DIR}/sender/networking
+        ${CMAKE_SOURCE_DIR}/Person2/src
+        ${OPENSSL_INCLUDE_DIR}
+    )
+    target_compile_definitions(test_network_integration PRIVATE
+        PROJECT_ROOT="${CMAKE_SOURCE_DIR}"
+    )
+    target_link_libraries(test_network_integration PRIVATE
+        sender_core
+        scada_security
+        hybrid_crypto
+        person2_pki
+        OpenSSL::SSL
+        OpenSSL::Crypto
+        ws2_32
+    )
+    if(WIN32 AND COMMAND copy_openssl_runtime)
+        copy_openssl_runtime(test_network_integration)
+    endif()
+    add_test(NAME test_network_integration COMMAND test_network_integration)
+endif()

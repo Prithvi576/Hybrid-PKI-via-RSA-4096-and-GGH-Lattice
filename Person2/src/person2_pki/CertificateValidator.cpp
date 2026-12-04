@@ -15,17 +15,19 @@
 #include <sstream>
 #include <string>
 
+using namespace std;
+
 namespace
 {
-    using X509Ptr = std::unique_ptr<X509, decltype(&X509_free)>;
+    using X509Ptr = unique_ptr<X509, decltype(&X509_free)>;
     using StorePtr =
-        std::unique_ptr<X509_STORE, decltype(&X509_STORE_free)>;
+        unique_ptr<X509_STORE, decltype(&X509_STORE_free)>;
     using StoreCtxPtr =
-        std::unique_ptr<X509_STORE_CTX, decltype(&X509_STORE_CTX_free)>;
-    using BioPtr = std::unique_ptr<BIO, decltype(&BIO_free)>;
-    using BnPtr = std::unique_ptr<BIGNUM, decltype(&BN_free)>;
+        unique_ptr<X509_STORE_CTX, decltype(&X509_STORE_CTX_free)>;
+    using BioPtr = unique_ptr<BIO, decltype(&BIO_free)>;
+    using BnPtr = unique_ptr<BIGNUM, decltype(&BN_free)>;
 
-    std::string opensslError()
+    string opensslError()
     {
         const unsigned long code = ERR_get_error();
 
@@ -35,12 +37,12 @@ namespace
 
         char buffer[256] = {};
         ERR_error_string_n(code, buffer, sizeof(buffer));
-        return std::string(buffer);
+        return string(buffer);
     }
 
-    std::string normalizeSerial(std::string serial)
+    string normalizeSerial(string serial)
     {
-        std::string normalized;
+        string normalized;
 
         for (unsigned char c : serial) {
             if (std::isxdigit(c)) {
@@ -50,9 +52,9 @@ namespace
             }
         }
 
-        const std::size_t first = normalized.find_first_not_of('0');
+        const size_t first = normalized.find_first_not_of('0');
 
-        if (first == std::string::npos) {
+        if (first == string::npos) {
             return "0";
         }
 
@@ -60,9 +62,9 @@ namespace
     }
 
     bool readCertificateSerial(
-        const std::string& certificatePath,
-        std::string& serial,
-        std::string& error)
+        const string& certificatePath,
+        string& serial,
+        string& error)
     {
         BioPtr bio(BIO_new_file(certificatePath.c_str(), "rb"), BIO_free);
 
@@ -105,11 +107,11 @@ namespace
     }
 
     bool isSerialRevoked(
-        const std::string& serial,
-        const std::string& revokedSerialNumbersFile,
-        std::string& error)
+        const string& serial,
+        const string& revokedSerialNumbersFile,
+        string& error)
     {
-        std::ifstream file(revokedSerialNumbersFile);
+        ifstream file(revokedSerialNumbersFile);
 
         if (!file) {
             error = "Cannot open revocation list: "
@@ -117,23 +119,23 @@ namespace
             return false;
         }
 
-        const std::string wanted = normalizeSerial(serial);
-        std::string line;
+        const string wanted = normalizeSerial(serial);
+        string line;
 
         while (std::getline(file, line)) {
             // Allow blank lines and comments in the revocation file.
-            const std::size_t comment = line.find('#');
+            const size_t comment = line.find('#');
 
-            if (comment != std::string::npos) {
+            if (comment != string::npos) {
                 line.erase(comment);
             }
 
-            const std::size_t first = line.find_first_not_of(" \t\r\n");
-            if (first == std::string::npos) {
+            const size_t first = line.find_first_not_of(" \t\r\n");
+            if (first == string::npos) {
                 continue;
             }
 
-            const std::size_t last = line.find_last_not_of(" \t\r\n");
+            const size_t last = line.find_last_not_of(" \t\r\n");
             line = line.substr(first, last - first + 1);
 
             if (normalizeSerial(line) == wanted) {
@@ -151,7 +153,7 @@ CertificateValidator::CertificateValidator()
 {
 }
 
-void CertificateValidator::setTrustedCA(const std::string& caName)
+void CertificateValidator::setTrustedCA(const string& caName)
 {
     trustedCA = caName;
 }
@@ -165,7 +167,7 @@ bool CertificateValidator::validateIssuer(
 
 bool CertificateValidator::validateCertificateFields(
     const CertificateManager& certificate,
-    const std::string& expectedSerial) const
+    const string& expectedSerial) const
 {
     return !certificate.getSubject().empty() &&
            !certificate.getIssuer().empty() &&
@@ -180,9 +182,9 @@ void CertificateValidator::displayValidationResult(bool result) const
 }
 
 bool CertificateValidator::validateX509Certificate(
-    const std::string& certificatePath,
-    const std::string& trustedCaBundlePath,
-    std::string& error) const
+    const string& certificatePath,
+    const string& trustedCaBundlePath,
+    string& error) const
 {
     error.clear();
     ERR_clear_error();
@@ -275,10 +277,10 @@ bool CertificateValidator::validateX509Certificate(
 }
 
 bool CertificateValidator::validateX509CertificateWithRevocation(
-    const std::string& certificatePath,
-    const std::string& trustedCaBundlePath,
-    const std::string& revokedSerialNumbersFile,
-    std::string& error) const
+    const string& certificatePath,
+    const string& trustedCaBundlePath,
+    const string& revokedSerialNumbersFile,
+    string& error) const
 {
     error.clear();
 
@@ -287,13 +289,13 @@ bool CertificateValidator::validateX509CertificateWithRevocation(
         return false;
     }
 
-    std::string serial;
+    string serial;
 
     if (!readCertificateSerial(certificatePath, serial, error)) {
         return false;
     }
 
-    std::string revocationError;
+    string revocationError;
 
     if (isSerialRevoked(serial, revokedSerialNumbersFile, revocationError)) {
         error = revocationError;

@@ -3,6 +3,7 @@
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/x509.h>
+#include <openssl/pem.h>
 
 #include <array>
 #include <iomanip>
@@ -52,6 +53,36 @@ string rsaPublicFingerprint(void* opaque_key) {
         output << setw(2) << static_cast<unsigned int>(digest[index]);
     }
     return output.str();
+}
+
+RSAKeyPair loadRSAPrivateKey(const string& path) {
+    BIO* bio = BIO_new_file(path.c_str(), "rb");
+    if (!bio) {
+        throw runtime_error("Failed to open RSA private key file: " + path);
+    }
+    unique_ptr<BIO, decltype(&BIO_free)> bio_ptr(bio, BIO_free);
+
+    EVP_PKEY* raw_key = PEM_read_bio_PrivateKey(bio_ptr.get(), nullptr, nullptr, nullptr);
+    if (!raw_key) {
+        throw runtime_error(opensslError(("Reading RSA private key from " + path).c_str()));
+    }
+
+    shared_ptr<void> private_key(raw_key, [](void* value) {
+        EVP_PKEY_free(static_cast<EVP_PKEY*>(value));
+    });
+
+    if (EVP_PKEY_up_ref(raw_key) != 1) {
+        throw runtime_error(opensslError("RSA public-key reference"));
+    }
+    shared_ptr<void> public_key(raw_key, [](void* value) {
+        EVP_PKEY_free(static_cast<EVP_PKEY*>(value));
+    });
+
+    RSAKeyPair result;
+    result.private_handle = move(private_key);
+    result.public_handle = move(public_key);
+    result.public_fingerprint = rsaPublicFingerprint(result.public_handle.get());
+    return result;
 }
 
 }  // namespace hybrid_pki

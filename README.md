@@ -1,34 +1,34 @@
 # Hybrid PKI via RSA-4096 and GGH Lattice Signatures for SCADA
 
-A modular, post-quantum hybrid cryptographic and PKI architecture designed for securing SCADA command-and-control communications.
+A modular educational prototype combining RSA-4096, experimental GGH lattice signatures, X.509 PKI, and a simulated SCADA receiver. The dimension-16 GGH implementation is a teaching implementation, not a production post-quantum security guarantee.
+
+The local project includes Person 3 security controls and separate sender/receiver applications. See [the security review](docs/security-review.md) for verified behavior and remaining limitations.
+
+The app-mode consoles now show actual command receipts: open/close and pump outcomes, current simulator readings for `STATUS`, and explicit rejection reasons. The full dark workstations retain TCP/mTLS diagnostics, keys and certificate controls, attack validation and audit logs; the sender also keeps confirmed replies in its command history. See [command receipts and console verification](docs/command-receipts.md).
+
+For a repeatable build, full registered test run, and script syntax checks:
+
+```powershell
+.\scripts\verify.ps1
+```
+
+The receiver application requires mTLS credentials and refuses plaintext fallback. Generate demo fixtures with `.\scripts\generate_test_certs.ps1` when setting up a fresh local copy. Test private keys remain excluded from Git.
 
 ---
 
 ## 1. Architectural Overview & Team Separation
 
-The repository is organized into cleanly decoupled modules for Person 1, Person 2, and their shared Integration layer:
-
-```
-Hybrid-PKI-SCADA/
-├── Person1/                       # Person 1 Scope: Cryptography & Sender GUI
-│   ├── crypto/                    # RSA-4096, GGH lattice, and hybrid sign/verify engine
-│   ├── sender/                    # Networking (TCP length-prefixed framing), local storage, machines, GUI
-│   └── CMakeLists.txt             # Person 1 targets: hybrid_crypto, sender_gui, unit tests
-├── Person2/                       # Person 2 Scope: PKI, CA, Identity & Revocation
-│   ├── src/person2_pki/           # X509CertificateAuthority, CertificateValidator, CertificateIdentityMapper
-│   ├── pki_test_certs/            # CA and test certificate fixtures (PEM)
-│   ├── tests/pki/                 # PKI unit tests (test_pki, test_x509, test_x509_ca)
-│   └── CMakeLists.txt             # Person 2 targets: person2_pki, ModernCrypto_Project, tests
-├── integration/                   # Clean Integration Layer
-│   ├── hybrid_pki_bridge.hpp      # Bridge interface, HybridDeviceBinding, HybridPKIService
-│   ├── hybrid_pki_bridge.cpp      # Bridge implementation uniting Person 1 & Person 2
-│   ├── test_integration.cpp       # 22 end-to-end integration assertions & attack simulations
-│   └── CMakeLists.txt             # Targets: hybrid_pki_integration, test_integration
-├── build/                         # Centralized output directory for all binaries and UI
-├── CMakeLists.txt                 # Master CMake orchestrator
-├── setup.ps1                      # Reproducible toolchain verification and full test build
-└── run.ps1                        # Pre-launch test runner, UI synchronization, and GUI launcher
-```
+| Folder | Purpose |
+| --- | --- |
+| sender/ | Sender UI, TCP client, machine list, storage and sender tests |
+| receiver/ | Receiver desktop app and dashboard |
+| Person1/crypto/ | RSA, GGH and hybrid signing |
+| Person2/ | Certificates, CA, identity and revocation |
+| Person3/scada/ | Command validation, roles, replay protection, audit and PLC simulator |
+| common/, integration/ | Shared helpers and integration code/tests |
+| scripts/, docs/ | Tools, packaging, tests and guides |
+| build/ | Binaries and saved app data |
+| pki_test_certs/, dist/ | Local demo identities and exported ZIPs |
 
 ---
 
@@ -64,20 +64,24 @@ Hybrid-PKI-SCADA/
 ## 3. Quick Start (Windows)
 
 ### Automated Setup and Build
-Run the idempotent setup script to detect CMake, modern MinGW-w64 (GCC 16), and OpenSSL, build all targets, and run all test suites:
+Extract into any writable Windows project folder. The idempotent setup detects or installs CMake, 64-bit MinGW-w64 GCC 11+, OpenSSL Dev and Edge, builds all targets, and runs all test suites. Matching keys and saved app data are preserved:
 
 ```powershell
 .\setup.ps1
 ```
 
+To share source, saved state and matching local demo identities, close both apps and run `./scripts/package-project.ps1`. Send the ZIP from `dist`; your teammate extracts it and runs setup followed by `runall.ps1`. Use `-SourceOnly` for a fresh source-only ZIP. Builds, keys, local histories and ZIP bundles stay out of Git. See [portable setup](docs/portable-setup.md) for prerequisites, saved-data locations and two-laptop setup.
+
 ### Launch GUI
-Run `run.ps1` to execute all test suites, sync web UI assets, and launch the Hawk PKI Messenger GUI:
+Use these three launchers from the project root. Each opens the existing binaries from the shared `build/` directory with hidden consoles. They never run setup, download dependencies, configure CMake, build, or run tests:
 
 ```powershell
-.\run.ps1
+.\runall.ps1    # Sender + Receiver
+.\run_s.ps1     # Sender only
+.\run_r.ps1     # Receiver only
 ```
 
-*(To bypass tests and launch immediately: `.\run.ps1 -SkipTests`)*
+Run `.\setup.ps1` explicitly after extracting/moving the project or changing source. If binaries are missing, launchers display this instruction and stop.
 
 ---
 
@@ -94,7 +98,7 @@ cmake -S . -B build -G "MinGW Makefiles" `
 # Compile all modules in parallel
 cmake --build build --parallel
 
-# Execute all 9 test suites
+# Execute all registered test suites
 ctest --test-dir build --output-on-failure
 ```
 
@@ -102,7 +106,7 @@ ctest --test-dir build --output-on-failure
 
 ## 5. Test Suites
 
-The project registers 9 comprehensive test suites spanning all modules:
+The project registers 18 test suites spanning all modules. The original core suites are listed below; additional SCADA tests cover RBAC, replay protection, command validation, logging, attack simulations, the PKI bridge, security regressions, and real TCP/mTLS sender-receiver integration.
 
 | Test ID | Test Target | Module | Description |
 |---|---|---|---|

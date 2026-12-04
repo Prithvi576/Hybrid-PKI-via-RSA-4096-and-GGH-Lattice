@@ -1,0 +1,43 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '..');
+const sender = fs.readFileSync(path.join(root, 'sender/ui/app.js'), 'utf8');
+const start = sender.indexOf('function updateFloatingBar(conn)');
+assert(start >= 0, 'Missing sender connection renderer');
+const code = sender.slice(start, sender.indexOf('\nconst floatReconnectBtn', start));
+const elements = new Map();
+function $(selector) {
+  if (!elements.has(selector)) elements.set(selector, { style: {}, textContent: '', className: '', value: '' });
+  return elements.get(selector);
+}
+const context = vm.createContext({ $ });
+vm.runInContext(code, context);
+const verified = { connected: true, status: 'Connected', receiver_ip: '127.0.0.1', receiver_port: 5020,
+  tls_protocol: 'TLSv1.3', tls_cipher: 'TLS_AES_256_GCM_SHA384', peer_subject: '/CN=localhost' };
+context.updateFloatingBar(verified);
+assert.equal($('#floatStatusText').textContent, 'Connected');
+assert.equal($('#floatSubtext').textContent, '127.0.0.1:5020');
+assert.equal($('#floatSecBadge').textContent, 'Verified');
+assert.match($('#floatSecBadge').className, /\bverified\b/);
+assert.equal($('#statusTlsCipher').textContent, verified.tls_cipher);
+context.updateFloatingBar({ ...verified, connected: false, status: 'Disconnected', last_error: 'Connection refused' });
+assert.equal($('#floatStatusText').textContent, 'Connection failed');
+assert.equal($('#floatSecBadge').textContent, 'Not verified');
+assert.equal($('#statusTlsVersion').textContent, 'Not negotiated');
+assert.match($('#floatSecBadge').title, /Connection refused/);
+context.updateFloatingBar({ connected: true, status: 'Connected' });
+assert.equal($('#floatStatusText').textContent, 'Connected (unsecured)');
+assert.equal($('#floatSecBadge').textContent, 'Not encrypted');
+const receiver = fs.readFileSync(path.join(root, 'receiver/ui/dashboard.js'), 'utf8');
+const pressureStart = receiver.indexOf('  function formatPressure(');
+assert(pressureStart >= 0, 'Missing receiver pressure formatter');
+vm.runInContext(receiver.slice(pressureStart, receiver.indexOf('  // --- State ---', pressureStart)), context);
+assert.equal(context.formatPressure(14.7), '14.7 PSI (1.01 bar)');
+assert.equal(context.formatPressure(45), '45.0 PSI (3.10 bar)');
+assert.equal(context.formatPressure(0), '0.0 PSI (0.00 bar)');
+for (const value of [undefined, null, '', NaN, Infinity, 'invalid']) assert.equal(context.formatPressure(value), '—');
+assert(receiver.includes('formatPressure(data.plc.pressure_psi)'), 'Receiver must format the backend PSI field');
+assert(!receiver.includes('pressureBar'), 'Do not mix independent pressure representations');
+console.log('PASS: consistent verified/disconnected/plain-TCP indicators and PSI/bar/missing-value rendering.');

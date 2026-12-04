@@ -7,11 +7,13 @@
 #include <iostream>
 #include <string>
 
+using namespace std;
+
 namespace
 {
     bool normalizeHexSerial(
-        const std::string& input,
-        std::string& normalized)
+        const string& input,
+        string& normalized)
     {
         normalized.clear();
 
@@ -30,9 +32,9 @@ namespace
             normalized += static_cast<char>(std::toupper(ch));
         }
 
-        const std::size_t firstNonZero = normalized.find_first_not_of('0');
+        const size_t firstNonZero = normalized.find_first_not_of('0');
 
-        if (firstNonZero == std::string::npos)
+        if (firstNonZero == string::npos)
         {
             normalized = "0";
         }
@@ -51,7 +53,7 @@ RevocationManager::RevocationManager()
 }
 
 bool RevocationManager::revokeCertificate(
-    const std::string& serialNumber)
+    const string& serialNumber)
 {
     if (serialNumber.empty() || isRevoked(serialNumber))
     {
@@ -63,7 +65,7 @@ bool RevocationManager::revokeCertificate(
 }
 
 bool RevocationManager::isRevoked(
-    const std::string& serialNumber) const
+    const string& serialNumber) const
 {
     if (serialNumber.empty())
     {
@@ -78,10 +80,10 @@ bool RevocationManager::isRevoked(
 }
 
 bool RevocationManager::revokeCertificateInFile(
-    const std::string& serialNumber,
-    const std::string& revocationFilePath) const
+    const string& serialNumber,
+    const string& revocationFilePath) const
 {
-    std::string normalizedSerial;
+    string normalizedSerial;
 
     if (revocationFilePath.empty() ||
         !normalizeHexSerial(serialNumber, normalizedSerial))
@@ -91,14 +93,14 @@ bool RevocationManager::revokeCertificateInFile(
 
     // Require an existing, readable file. Do not silently create a
     // replacement denylist if the configured file is missing.
-    std::ifstream input(revocationFilePath);
+    ifstream input(revocationFilePath);
 
     if (!input.is_open())
     {
         return false;
     }
 
-    std::string line;
+    string line;
 
     while (std::getline(input, line))
     {
@@ -108,7 +110,7 @@ bool RevocationManager::revokeCertificateInFile(
             continue;
         }
 
-        std::string existingSerial;
+        string existingSerial;
 
         if (!normalizeHexSerial(line, existingSerial))
         {
@@ -128,9 +130,9 @@ bool RevocationManager::revokeCertificateInFile(
 
     input.close();
 
-    std::ofstream output(
+    ofstream output(
         revocationFilePath,
-        std::ios::out | std::ios::app
+        ios::out | ios::app
     );
 
     if (!output.is_open())
@@ -146,22 +148,22 @@ bool RevocationManager::revokeCertificateInFile(
 
 void RevocationManager::displayRevokedCertificates() const
 {
-    std::cout << "\n===== REVOKED CERTIFICATES =====\n";
+    cout << "\n===== REVOKED CERTIFICATES =====\n";
 
     if (revokedSerialNumbers.empty())
     {
-        std::cout << "No certificates have been revoked.\n";
-        std::cout << "================================\n";
+        cout << "No certificates have been revoked.\n";
+        cout << "================================\n";
         return;
     }
 
-    for (const std::string& serialNumber : revokedSerialNumbers)
+    for (const string& serialNumber : revokedSerialNumbers)
     {
-        std::cout << "Serial Number: " << serialNumber << '\n';
+        cout << "Serial Number: " << serialNumber << '\n';
     }
 
-    std::cout << "Total revoked: "
+    cout << "Total revoked: "
               << revokedSerialNumbers.size() << '\n';
 
-    std::cout << "================================\n";
+    cout << "================================\n";
 }
